@@ -6,7 +6,7 @@ import java.net.Socket;
 
 public class Main {
 
-    final private static String HTTP_OK_200 = "HTTP/1.1 200 OK" + System.lineSeparator();
+    final private static String HTTP_OK_200 = "HTTP/1.1 200 OK" + "\r\n";
 
     public static void main(String[] args) {
 
