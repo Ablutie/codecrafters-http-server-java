@@ -1,4 +1,6 @@
+import java.io.BufferedReader;
 import java.io.IOException;
+import java.io.InputStreamReader;
 import java.io.OutputStreamWriter;
 import java.io.Writer;
 import java.net.ServerSocket;
@@ -6,7 +8,8 @@ import java.net.Socket;
 
 public class Main {
 
-    final private static String HTTP_OK_200 = "HTTP/1.1 200 OK" + "\r\n\r\n";
+    final private static String HTTP_OK_200 = "HTTP/1.1 200 OK\r\n\r\n";
+    public static final String HTTP_NOT_FOUND_400 = "HTTP/1.1 404 Not Found\r\n\r\n";
 
     public static void main(String[] args) {
 
@@ -17,9 +20,11 @@ public class Main {
             // ensures that we don't run into 'Address already in use' errors
             serverSocket.setReuseAddress(true);
 
-            Socket client = serverSocket.accept(); // Wait for connection from client.
+            Socket clientSocket = serverSocket.accept(); // Wait for connection from client.
             System.out.println("accepted new connection");
-            Writer writer = new OutputStreamWriter(client.getOutputStream());
+            Writer writer = new OutputStreamWriter(clientSocket.getOutputStream());
+            BufferedReader reader = new BufferedReader(new InputStreamReader(clientSocket.getInputStream()));
+            HttpRequest request = HttpUtils.parseRequest(reader.readLine());
             writer.write(HTTP_OK_200);
             writer.close();
         } catch (IOException e) {
