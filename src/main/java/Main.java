@@ -8,9 +8,6 @@ import java.net.Socket;
 
 public class Main {
 
-    final private static String HTTP_OK_200 = "HTTP/1.1 200 OK\r\n\r\n";
-    public static final String HTTP_NOT_FOUND_400 = "HTTP/1.1 404 Not Found\r\n\r\n";
-
     public static void main(String[] args) {
 
         try {
@@ -24,8 +21,13 @@ public class Main {
             System.out.println("accepted new connection");
             Writer writer = new OutputStreamWriter(clientSocket.getOutputStream());
             BufferedReader reader = new BufferedReader(new InputStreamReader(clientSocket.getInputStream()));
+
             HttpRequest request = HttpUtils.parseRequest(reader.readLine());
-            writer.write(HTTP_OK_200);
+            if (request.getUrl().isBlank()) {
+                writer.write(HttpUtils.HTTP_OK_200);
+            } else {
+                writer.write(HttpUtils.HTTP_NOT_FOUND_404);
+            }
             writer.close();
         } catch (IOException e) {
             System.out.println("IOException: " + e.getMessage());

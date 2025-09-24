@@ -1,12 +1,12 @@
 public class HttpRequest {
     private HttpVerb verb;
-    private Url address;
+    private String url;
     private String protocol;
 
-    public HttpRequest(HttpVerb verb, Url url, String protocol) {
+    public HttpRequest(HttpVerb verb, String url, String protocol) {
 
         this.verb = verb;
-        this.address = url;
+        this.url = url;
         this.protocol = protocol;
     }
 
@@ -20,14 +20,14 @@ public class HttpRequest {
         this.verb = verb;
     }
 
-    public Url getAddress() {
+    public String getUrl() {
 
-        return address;
+        return url;
     }
 
-    public void setAddress(Url address) {
+    public void setUrl(String url) {
 
-        this.address = address;
+        this.url = url;
     }
 
     public String getProtocol() {
