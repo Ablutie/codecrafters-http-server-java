@@ -23,14 +23,28 @@ public class Main {
             BufferedReader reader = new BufferedReader(new InputStreamReader(clientSocket.getInputStream()));
 
             HttpRequest request = HttpUtils.parseRequest(reader.readLine());
-            if (request.getUrl().isBlank()) {
-                writer.write(HttpUtils.HTTP_OK_200);
-            } else {
-                writer.write(HttpUtils.HTTP_NOT_FOUND_404);
-            }
+            HttpResponse response = buildResponse(request.url());
+            writer.write(response.toString());
             writer.close();
         } catch (IOException e) {
             System.out.println("IOException: " + e.getMessage());
         }
+    }
+
+    private static HttpResponse buildResponse(String url) {
+        String content = null;
+        if (url.isBlank()) {
+            return new HttpResponse(HttpResponseCode.HTTP_OK_200, content);
+        }
+        String[] urlElements = url.split("/");
+        if (!urlElements[0].equals("echo")) {
+            return new HttpResponse(HttpResponseCode.HTTP_NOT_FOUND_404, content);
+        }
+        int firstSlashIndex = url.indexOf("/");
+        if (firstSlashIndex != -1) {
+            content = url.substring(firstSlashIndex + 1);
+        }
+
+        return new HttpResponse(HttpResponseCode.HTTP_OK_200, content);
     }
 }
