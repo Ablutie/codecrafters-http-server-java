@@ -22,8 +22,8 @@ public class Main {
             Writer writer = new OutputStreamWriter(clientSocket.getOutputStream());
             BufferedReader reader = new BufferedReader(new InputStreamReader(clientSocket.getInputStream()));
 
-            HttpRequest request = HttpUtils.parseRequest(reader.readLine());
-            HttpResponse response = buildResponse(request.url());
+            HttpRequest request = HttpUtils.parseRequest(reader);
+            HttpResponse response = buildResponse(request);
             writer.write(response.toString());
             writer.close();
         } catch (IOException e) {
@@ -31,20 +31,27 @@ public class Main {
         }
     }
 
-    private static HttpResponse buildResponse(String url) {
+    private static HttpResponse buildResponse(HttpRequest request) {
         String content = null;
+        String url = request.url();
         if (url.isBlank()) {
             return new HttpResponse(HttpResponseCode.HTTP_OK_200, content);
         }
+
         String[] urlElements = url.split("/");
-        if (!urlElements[0].equals("echo")) {
-            return new HttpResponse(HttpResponseCode.HTTP_NOT_FOUND_404, content);
-        }
-        int firstSlashIndex = url.indexOf("/");
-        if (firstSlashIndex != -1) {
-            content = url.substring(firstSlashIndex + 1);
+        String command = urlElements[0];
+
+        if (command.equals("echo")) {
+            int firstSlashIndex = url.indexOf("/");
+            if (firstSlashIndex != -1) {
+                content = url.substring(firstSlashIndex + 1);
+            }
+            return new HttpResponse(HttpResponseCode.HTTP_OK_200, content);
+        } else if (command.equals("user-agent")) {
+            content = request.headers().getOrDefault("User-Agent", null);
+            return new HttpResponse(HttpResponseCode.HTTP_OK_200, content);
         }
 
-        return new HttpResponse(HttpResponseCode.HTTP_OK_200, content);
+        return new HttpResponse(HttpResponseCode.HTTP_NOT_FOUND_404, content);
     }
 }
