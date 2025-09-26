@@ -10,6 +10,8 @@ public record HttpResponse (
                     .append(content.length())
                     .append("\r\n\r\n")
                     .append(content);
+        } else {
+            sb.append("\r\n");
         }
         return sb.toString();
     }
