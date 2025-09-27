@@ -9,8 +9,8 @@ public class Main {
         for (String s : args) {
             System.out.println(s);
         }
-        String rootFolder = null;
-        if (args[0].equals("--directory")) {
+        String rootFolder = "";
+        if (!args[0].isBlank() && args[0].equals("--directory")) {
             rootFolder = args[1];
         }
 
