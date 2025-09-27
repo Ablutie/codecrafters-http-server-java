@@ -4,14 +4,18 @@ import java.io.InputStreamReader;
 import java.io.OutputStreamWriter;
 import java.io.Writer;
 import java.net.Socket;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 public class HttpRequestHandler implements Runnable {
 
     private final Socket clientSocket;
+    private final String rootFolder;
 
-    public HttpRequestHandler(Socket clientSocket) {
+    public HttpRequestHandler(Socket clientSocket, String rootFolder) {
 
         this.clientSocket = clientSocket;
+        this.rootFolder = rootFolder;
     }
 
     public void run() {
@@ -26,26 +30,50 @@ public class HttpRequestHandler implements Runnable {
     }
 
     private HttpResponse buildResponse(HttpRequest request) {
-        String content = null;
         String url = request.url();
         if (url.isBlank()) {
-            return new HttpResponse(HttpResponseCode.HTTP_OK_200, content);
+            return new HttpResponse(HttpResponseCode.HTTP_OK_200, null, null);
         }
 
         String[] urlElements = url.split("/");
         String command = urlElements[0];
 
-        if (command.equals("echo")) {
-            int firstSlashIndex = url.indexOf("/");
-            if (firstSlashIndex != -1) {
-                content = url.substring(firstSlashIndex + 1);
-            }
-            return new HttpResponse(HttpResponseCode.HTTP_OK_200, content);
-        } else if (command.equals("user-agent")) {
-            content = request.headers().getOrDefault("User-Agent", null);
-            return new HttpResponse(HttpResponseCode.HTTP_OK_200, content);
-        }
+        return switch(command) {
+            case "echo" -> echoResponse(request);
+            case "user-agent" -> userAgentResponse(request);
+            case "files" -> fileResponse(request);
+            default -> new HttpResponse(HttpResponseCode.HTTP_NOT_FOUND_404, null, null);
+        };
+    }
 
-        return new HttpResponse(HttpResponseCode.HTTP_NOT_FOUND_404, content);
+    private HttpResponse fileResponse(HttpRequest request) {
+        String url = request.url();
+        String filePath;
+        int firstSlashIndex = url.indexOf("/");
+        if (firstSlashIndex == -1) {
+            return new HttpResponse(HttpResponseCode.HTTP_NOT_FOUND_404, null, null);
+        }
+        filePath = rootFolder + url.substring(firstSlashIndex + 1);
+        try {
+            String fileContent = Files.readString(Path.of(filePath));
+            return new HttpResponse(HttpResponseCode.HTTP_OK_200, HttpContentType.OCTET, fileContent);
+        } catch (IOException e) {
+            return new HttpResponse(HttpResponseCode.HTTP_NOT_FOUND_404, null, null);
+        }
+    }
+
+    private HttpResponse echoResponse(HttpRequest request) {
+        String url = request.url();
+        String content = null;
+        int firstSlashIndex = url.indexOf("/");
+        if (firstSlashIndex != -1) {
+            content = url.substring(firstSlashIndex + 1);
+        }
+        return new HttpResponse(HttpResponseCode.HTTP_OK_200, HttpContentType.TEXT, content);
+    }
+
+    private HttpResponse userAgentResponse(HttpRequest request) {
+        String content = request.headers().getOrDefault("User-Agent", null);
+        return new HttpResponse(HttpResponseCode.HTTP_OK_200, HttpContentType.TEXT, content);
     }
 }

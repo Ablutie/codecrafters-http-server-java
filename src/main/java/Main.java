@@ -6,6 +6,14 @@ public class Main {
 
     public static void main(String[] args) throws IOException {
 
+        for (String s : args) {
+            System.out.println(s);
+        }
+        String rootFolder = null;
+        if (args[0].equals("--directory")) {
+            rootFolder = args[1];
+        }
+
         ServerSocket serverSocket = new ServerSocket(4221);
 
         // Since the tester restarts your program quite often, setting SO_REUSEADDR
@@ -15,7 +23,7 @@ public class Main {
         while (true) {
             Socket clientSocket = serverSocket.accept(); // Wait for connection from client.
             System.out.println("accepted new connection");
-            Runnable requestHandler = new HttpRequestHandler(clientSocket);
+            Runnable requestHandler = new HttpRequestHandler(clientSocket, rootFolder);
             new Thread(requestHandler).start();
         }
     }
