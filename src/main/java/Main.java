@@ -10,7 +10,7 @@ public class Main {
             System.out.println(s);
         }
         String rootFolder = "";
-        if (!args[0].isBlank() && args[0].equals("--directory")) {
+        if (!(args.length == 0) && args[0].equals("--directory")) {
             rootFolder = args[1];
         }
 
