@@ -2,6 +2,7 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.OutputStreamWriter;
+import java.io.PrintWriter;
 import java.io.Writer;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
@@ -66,8 +67,9 @@ public class HttpRequestHandler implements Runnable {
     }
 
     private HttpResponse postFile(HttpRequest request, String filePath) throws IOException {
-        Path file = Paths.get(filePath);
-        Files.write(file, Collections.singleton(request.content()), StandardCharsets.UTF_8);
+        PrintWriter writer = new PrintWriter(filePath, StandardCharsets.UTF_8);
+        writer.write(request.content());
+        writer.close();
         return new HttpResponse(HttpResponseCode.HTTP_CREATED_201, null, null);
     }
 
