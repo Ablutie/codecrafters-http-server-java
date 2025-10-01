@@ -9,7 +9,7 @@ public class Main {
         for (String s : args) {
             System.out.println(s);
         }
-        String rootFolder = "";
+        String rootFolder = "/";
         if (!(args.length == 0) && args[0].equals("--directory")) {
             rootFolder = args[1];
         }

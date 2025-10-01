@@ -15,6 +15,23 @@ public class HttpUtils {
         String url = parseUrl(requestLineElements[1]);
         String protocol = requestLineElements[2].replace("\r\n", "");
 
+        Map<String, String> headers = parseHeaders(reader);
+        StringBuilder content = new StringBuilder();
+        if (verb.equals(HttpVerb.POST) && headers.containsKey("Content-Length")) {
+            int contentLength = Integer.parseInt(headers.get("Content-Length"));
+            for (int i = 0; i < contentLength; i++) {
+                char nextCharacter = (char) reader.read();
+                content.append(nextCharacter);
+            }
+        }
+        return new HttpRequest(verb, url, protocol, headers, content.toString());
+    }
+
+    public static String parseUrl(String url) {
+        return url.substring(1);
+    }
+
+    private static Map<String, String> parseHeaders(BufferedReader reader) throws IOException {
         Map<String, String> headers = new HashMap<>();
         String nextLine = reader.readLine();
         while (!nextLine.isBlank()) {
@@ -22,10 +39,6 @@ public class HttpUtils {
             headers.put(headerElements[0], headerElements[1]);
             nextLine = reader.readLine();
         }
-        return new HttpRequest(verb, url, protocol, headers);
-    }
-
-    public static String parseUrl(String url) {
-        return url.substring(1);
+        return headers;
     }
 }

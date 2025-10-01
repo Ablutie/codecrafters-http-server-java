@@ -4,8 +4,11 @@ import java.io.InputStreamReader;
 import java.io.OutputStreamWriter;
 import java.io.Writer;
 import java.net.Socket;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.Collections;
 
 public class HttpRequestHandler implements Runnable {
 
@@ -47,19 +50,30 @@ public class HttpRequestHandler implements Runnable {
     }
 
     private HttpResponse fileResponse(HttpRequest request) {
-        String url = request.url();
         String filePath;
-        int firstSlashIndex = url.indexOf("/");
-        if (firstSlashIndex == -1) {
-            return new HttpResponse(HttpResponseCode.HTTP_NOT_FOUND_404, null, null);
-        }
-        filePath = rootFolder + url.substring(firstSlashIndex + 1);
         try {
-            String fileContent = Files.readString(Path.of(filePath));
-            return new HttpResponse(HttpResponseCode.HTTP_OK_200, HttpContentType.OCTET, fileContent);
-        } catch (IOException e) {
+            filePath = getFilePath(request.url());
+            if (request.verb().equals(HttpVerb.GET)) {
+                return getFile(filePath);
+            } else if (request.verb().equals(HttpVerb.POST)) {
+                return postFile(request, filePath);
+            } else {
+                throw new IllegalArgumentException("Invalid verb");
+            }
+        } catch (IllegalArgumentException | IOException e) {
             return new HttpResponse(HttpResponseCode.HTTP_NOT_FOUND_404, null, null);
         }
+    }
+
+    private HttpResponse postFile(HttpRequest request, String filePath) throws IOException {
+        Path file = Paths.get(filePath);
+        Files.write(file, Collections.singleton(request.content()), StandardCharsets.UTF_8);
+        return new HttpResponse(HttpResponseCode.HTTP_CREATED_201, null, null);
+    }
+
+    private HttpResponse getFile(String filePath) throws IOException {
+        String fileContent = Files.readString(Path.of(filePath));
+        return new HttpResponse(HttpResponseCode.HTTP_OK_200, HttpContentType.OCTET, fileContent);
     }
 
     private HttpResponse echoResponse(HttpRequest request) {
@@ -75,5 +89,13 @@ public class HttpRequestHandler implements Runnable {
     private HttpResponse userAgentResponse(HttpRequest request) {
         String content = request.headers().getOrDefault("User-Agent", null);
         return new HttpResponse(HttpResponseCode.HTTP_OK_200, HttpContentType.TEXT, content);
+    }
+
+    private String getFilePath(String url) {
+        int firstSlashIndex = url.indexOf("/");
+        if (firstSlashIndex == -1) {
+            throw new IllegalArgumentException("Incorrect filepath in URL");
+        }
+        return rootFolder + url.substring(firstSlashIndex + 1);
     }
 }
