@@ -5,9 +5,9 @@ import java.util.Map;
 
 public class HttpUtils {
 
-    public static HttpRequest parseRequest(BufferedReader reader) throws IOException {
-        String request = reader.readLine();
-        String[] requestLines = request.split("\r\n");
+    public static HttpRequest parseRequest(String firstLine, BufferedReader reader) throws IOException {
+
+        String[] requestLines = firstLine.split("\r\n");
 
         String requestLine = requestLines[0];
         String[] requestLineElements = requestLine.split(" ");

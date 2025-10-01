@@ -1,15 +1,13 @@
 import java.io.BufferedReader;
+import java.io.BufferedWriter;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.OutputStreamWriter;
 import java.io.PrintWriter;
-import java.io.Writer;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.util.Collections;
 
 public class HttpRequestHandler implements Runnable {
 
@@ -24,13 +22,24 @@ public class HttpRequestHandler implements Runnable {
 
     public void run() {
         try (BufferedReader reader = new BufferedReader(new InputStreamReader(clientSocket.getInputStream()));
-                Writer writer = new OutputStreamWriter(clientSocket.getOutputStream())) {
-            HttpRequest request = HttpUtils.parseRequest(reader);
-            HttpResponse response = buildResponse(request);
-            writer.write(response.toString());
+                BufferedWriter writer = new BufferedWriter(new OutputStreamWriter(clientSocket.getOutputStream()))) {
+            String nextLine;
+            while ((nextLine = reader.readLine()) != null) {
+                HttpRequest request = HttpUtils.parseRequest(nextLine, reader);
+                HttpResponse response = buildResponse(request);
+                writer.write(response.toString());
+                writer.flush();
+                String connectionHeader = request.headers().get("Connection");
+                if (!(connectionHeader == null) && connectionHeader.equals("close")) {
+                    break;
+                }
+            }
+
         } catch (IOException e) {
-            System.out.println("Exception while processing socket streams: " + e);
-        }
+            System.out.println("Exception while processing socket streams: " + e); }
+//        } catch (InterruptedException e) {
+//            System.out.println("Thread interrupted: " + e.getMessage());
+//        }
     }
 
     private HttpResponse buildResponse(HttpRequest request) {
