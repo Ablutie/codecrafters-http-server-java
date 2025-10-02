@@ -9,12 +9,15 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 public class HttpRequestHandler implements Runnable {
 
     private final Socket clientSocket;
     private final String rootFolder;
+
+    private final static List<String> SUPPORTED_COMPRESSION_SCHEMES = List.of("gzip");
 
     public HttpRequestHandler(Socket clientSocket, String rootFolder) {
 
@@ -29,7 +32,10 @@ public class HttpRequestHandler implements Runnable {
             while ((nextLine = reader.readLine()) != null) {
                 HttpRequest request = HttpUtils.parseRequest(nextLine, reader);
                 HttpResponse response = buildResponse(request);
+
+                addCompressionHeaderIfNeeded(request, response);
                 boolean shouldCloseConnection = shouldCloseConnection(request, response);
+
                 writer.write(response.toString());
                 writer.flush();
                 if (shouldCloseConnection) {
@@ -134,5 +140,16 @@ public class HttpRequestHandler implements Runnable {
         Map<String, String> responseHeaders = response.getHeaders();
         responseHeaders.put(HttpUtils.CONNECTION_HEADER, "close");
         return true;
+    }
+
+    private void addCompressionHeaderIfNeeded(HttpRequest request, HttpResponse response) {
+        if (!request.headers().containsKey(HttpUtils.ACCEPT_ENCODING_HEADER)) {
+            return;
+        }
+        String clientEncoding = request.headers().get(HttpUtils.ACCEPT_ENCODING_HEADER);
+        if (SUPPORTED_COMPRESSION_SCHEMES.contains(clientEncoding)) {
+            Map<String, String> headers = response.getHeaders();
+            headers.put(HttpUtils.CONTENT_ENCODING_HEADER, clientEncoding);
+        }
     }
 }

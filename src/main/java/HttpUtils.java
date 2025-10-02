@@ -8,6 +8,8 @@ public class HttpUtils {
     public static final String CONTENT_LENGTH_HEADER = "Content-Length";
     public static final String CONTENT_TYPE_HEADER = "Content-Type";
     public static final String CONNECTION_HEADER = "Connection";
+    public static final String ACCEPT_ENCODING_HEADER = "Accept-Encoding";
+    public static final String CONTENT_ENCODING_HEADER = "Content-Encoding";
     public static final String HTTP_NEWLINE = "\r\n";
 
     public static HttpRequest parseRequest(String firstLine, BufferedReader reader) throws IOException {
