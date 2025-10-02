@@ -146,10 +146,17 @@ public class HttpRequestHandler implements Runnable {
         if (!request.headers().containsKey(HttpUtils.ACCEPT_ENCODING_HEADER)) {
             return;
         }
-        String clientEncoding = request.headers().get(HttpUtils.ACCEPT_ENCODING_HEADER);
-        if (SUPPORTED_COMPRESSION_SCHEMES.contains(clientEncoding)) {
+        String[] clientEncodings = request.headers().get(HttpUtils.ACCEPT_ENCODING_HEADER).split(", ");
+        String supportedEncoding = null;
+        for (String clientEncoding : clientEncodings) {
+            if (SUPPORTED_COMPRESSION_SCHEMES.contains(clientEncoding)) {
+                supportedEncoding = clientEncoding;
+                break;
+            }
+        }
+        if (supportedEncoding != null) {
             Map<String, String> headers = response.getHeaders();
-            headers.put(HttpUtils.CONTENT_ENCODING_HEADER, clientEncoding);
+            headers.put(HttpUtils.CONTENT_ENCODING_HEADER, supportedEncoding);
         }
     }
 }
