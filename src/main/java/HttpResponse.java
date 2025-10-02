@@ -1,3 +1,4 @@
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Map.Entry;
 
@@ -15,7 +16,7 @@ public class HttpResponse {
     }
 
     public HttpResponse(HttpResponseCode responseCode) {
-        this(responseCode, Map.of(), null);
+        this(responseCode, new HashMap<>(), null);
     }
 
     public Map<String, String> getHeaders() {
