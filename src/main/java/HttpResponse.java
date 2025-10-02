@@ -26,13 +26,21 @@ public class HttpResponse {
 
     @Override
     public String toString() {
-        StringBuilder sb = new StringBuilder(responseCode.responseCodeText);
+        StringBuilder sb = new StringBuilder(responseCode.responseCodeText)
+                .append(HttpUtils.HTTP_NEWLINE);
+        if (headers.isEmpty()) {
+            sb.append(HttpUtils.HTTP_NEWLINE);
+            return sb.toString();
+        }
+
         for (Entry<String, String> header: headers.entrySet()) {
             sb.append(header.getKey()).append(": ").append(header.getValue());
-            sb.append("\r\n");
+            sb.append(HttpUtils.HTTP_NEWLINE);
         }
-        sb.append("\r\n");
-        sb.append(content);
+        sb.append(HttpUtils.HTTP_NEWLINE);
+        if (content != null) {
+            sb.append(content);
+        }
         return sb.toString();
     }
 }

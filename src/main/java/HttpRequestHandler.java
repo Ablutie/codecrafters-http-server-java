@@ -98,9 +98,9 @@ public class HttpRequestHandler implements Runnable {
             content = url.substring(firstSlashIndex + 1);
         }
         Map<String, String> headers = new HashMap<>();
-        headers.put(HttpUtils.CONTENT_TYPE_HEADER, HttpContentType.TEXT.text);
         if (content != null) {
             headers.put(HttpUtils.CONTENT_LENGTH_HEADER, Integer.toString(content.length()));
+            headers.put(HttpUtils.CONTENT_TYPE_HEADER, HttpContentType.TEXT.text);
         }
 
         return new HttpResponse(HttpResponseCode.HTTP_OK_200, headers, content);
