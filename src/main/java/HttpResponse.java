@@ -1,21 +1,25 @@
-public record HttpResponse (
-        HttpResponseCode responseCode,
-        HttpContentType contentType,
-        String content
-){
+import java.util.Map;
+import java.util.Map.Entry;
+import lombok.Builder;
+import lombok.Data;
+
+@Data
+@Builder
+public class HttpResponse {
+
+    private HttpResponseCode responseCode;
+    private Map<String, String> headers;
+    private String content;
 
     @Override
     public String toString() {
         StringBuilder sb = new StringBuilder(responseCode.responseCodeText);
-        if (content != null) {
-            sb.append(contentType.text)
-                    .append("Content-Length: ")
-                    .append(content.length())
-                    .append("\r\n\r\n")
-                    .append(content);
-        } else {
+        for (Entry<String, String> header: headers.entrySet()) {
+            sb.append(header.getKey()).append(": ").append(header.getValue());
             sb.append("\r\n");
         }
+        sb.append("\r\n");
+        sb.append(content);
         return sb.toString();
     }
 }

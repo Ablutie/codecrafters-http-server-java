@@ -5,20 +5,25 @@ import java.util.Map;
 
 public class HttpUtils {
 
+    public static final String CONTENT_LENGTH_HEADER = "Content-Length";
+    public static final String CONTENT_TYPE_HEADER = "Content-Type";
+    public static final String CONNECTION_HEADER = "Connection";
+    public static final String HTTP_NEWLINE = "\r\n";
+
     public static HttpRequest parseRequest(String firstLine, BufferedReader reader) throws IOException {
 
-        String[] requestLines = firstLine.split("\r\n");
+        String[] requestLines = firstLine.split(HTTP_NEWLINE);
 
         String requestLine = requestLines[0];
         String[] requestLineElements = requestLine.split(" ");
         HttpVerb verb = HttpVerb.valueOf(requestLineElements[0]);
         String url = parseUrl(requestLineElements[1]);
-        String protocol = requestLineElements[2].replace("\r\n", "");
+        String protocol = requestLineElements[2].replace(HTTP_NEWLINE, "");
 
         Map<String, String> headers = parseHeaders(reader);
         StringBuilder content = new StringBuilder();
-        if (verb.equals(HttpVerb.POST) && headers.containsKey("Content-Length")) {
-            int contentLength = Integer.parseInt(headers.get("Content-Length"));
+        if (verb.equals(HttpVerb.POST) && headers.containsKey(CONTENT_LENGTH_HEADER)) {
+            int contentLength = Integer.parseInt(headers.get(CONTENT_LENGTH_HEADER));
             for (int i = 0; i < contentLength; i++) {
                 char nextCharacter = (char) reader.read();
                 content.append(nextCharacter);

@@ -8,6 +8,8 @@ import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.Map;
 
 public class HttpRequestHandler implements Runnable {
 
@@ -27,25 +29,25 @@ public class HttpRequestHandler implements Runnable {
             while ((nextLine = reader.readLine()) != null) {
                 HttpRequest request = HttpUtils.parseRequest(nextLine, reader);
                 HttpResponse response = buildResponse(request);
+                boolean shouldCloseConnection = shouldCloseConnection(request, response);
                 writer.write(response.toString());
                 writer.flush();
-                String connectionHeader = request.headers().get("Connection");
-                if (!(connectionHeader == null) && connectionHeader.equals("close")) {
+                if (shouldCloseConnection) {
                     break;
                 }
             }
 
         } catch (IOException e) {
-            System.out.println("Exception while processing socket streams: " + e); }
-//        } catch (InterruptedException e) {
-//            System.out.println("Thread interrupted: " + e.getMessage());
-//        }
+            System.out.println("Exception while processing socket streams: " + e);
+        }
     }
 
     private HttpResponse buildResponse(HttpRequest request) {
         String url = request.url();
         if (url.isBlank()) {
-            return new HttpResponse(HttpResponseCode.HTTP_OK_200, null, null);
+            return HttpResponse.builder()
+                    .responseCode(HttpResponseCode.HTTP_OK_200)
+                    .build();
         }
 
         String[] urlElements = url.split("/");
@@ -55,7 +57,7 @@ public class HttpRequestHandler implements Runnable {
             case "echo" -> echoResponse(request);
             case "user-agent" -> userAgentResponse(request);
             case "files" -> fileResponse(request);
-            default -> new HttpResponse(HttpResponseCode.HTTP_NOT_FOUND_404, null, null);
+            default -> new HttpResponse(HttpResponseCode.HTTP_NOT_FOUND_404, Map.of(), null);
         };
     }
 
@@ -71,7 +73,7 @@ public class HttpRequestHandler implements Runnable {
                 throw new IllegalArgumentException("Invalid verb");
             }
         } catch (IllegalArgumentException | IOException e) {
-            return new HttpResponse(HttpResponseCode.HTTP_NOT_FOUND_404, null, null);
+            return new HttpResponse(HttpResponseCode.HTTP_NOT_FOUND_404, Map.of(), null);
         }
     }
 
@@ -79,12 +81,17 @@ public class HttpRequestHandler implements Runnable {
         PrintWriter writer = new PrintWriter(filePath, StandardCharsets.UTF_8);
         writer.write(request.content());
         writer.close();
-        return new HttpResponse(HttpResponseCode.HTTP_CREATED_201, null, null);
+        return new HttpResponse(HttpResponseCode.HTTP_CREATED_201, Map.of(), null);
     }
 
     private HttpResponse getFile(String filePath) throws IOException {
         String fileContent = Files.readString(Path.of(filePath));
-        return new HttpResponse(HttpResponseCode.HTTP_OK_200, HttpContentType.OCTET, fileContent);
+        return HttpResponse.builder()
+                .responseCode(HttpResponseCode.HTTP_OK_200)
+                .headers(Map.of(HttpUtils.CONTENT_TYPE_HEADER, HttpContentType.OCTET.text,
+                        HttpUtils.CONTENT_LENGTH_HEADER, Integer.toString(fileContent.length())))
+                .content(fileContent)
+                .build();
     }
 
     private HttpResponse echoResponse(HttpRequest request) {
@@ -94,12 +101,33 @@ public class HttpRequestHandler implements Runnable {
         if (firstSlashIndex != -1) {
             content = url.substring(firstSlashIndex + 1);
         }
-        return new HttpResponse(HttpResponseCode.HTTP_OK_200, HttpContentType.TEXT, content);
+        Map<String, String> headers = new HashMap<>();
+        headers.put(HttpUtils.CONTENT_TYPE_HEADER, HttpContentType.TEXT.text);
+        if (content != null) {
+            headers.put(HttpUtils.CONTENT_LENGTH_HEADER, Integer.toString(content.length()));
+        }
+
+        return HttpResponse.builder()
+                .responseCode(HttpResponseCode.HTTP_OK_200)
+                .headers(headers)
+                .content(content)
+                .build();
     }
 
     private HttpResponse userAgentResponse(HttpRequest request) {
         String content = request.headers().getOrDefault("User-Agent", null);
-        return new HttpResponse(HttpResponseCode.HTTP_OK_200, HttpContentType.TEXT, content);
+
+        Map<String, String> headers = new HashMap<>();
+        headers.put(HttpUtils.CONTENT_TYPE_HEADER, HttpContentType.TEXT.text);
+        if (content != null) {
+            headers.put(HttpUtils.CONTENT_LENGTH_HEADER, Integer.toString(content.length()));
+        }
+
+        return HttpResponse.builder()
+                .responseCode(HttpResponseCode.HTTP_OK_200)
+                .headers(headers)
+                .content(content)
+                .build();
     }
 
     private String getFilePath(String url) {
@@ -108,5 +136,15 @@ public class HttpRequestHandler implements Runnable {
             throw new IllegalArgumentException("Incorrect filepath in URL");
         }
         return rootFolder + url.substring(firstSlashIndex + 1);
+    }
+
+    private boolean shouldCloseConnection(HttpRequest request, HttpResponse response) {
+        String connectionHeader = request.headers().get(HttpUtils.CONNECTION_HEADER);
+        if (connectionHeader == null || !connectionHeader.equals("close")) {
+            return false;
+        }
+        Map<String, String> responseHeaders = response.getHeaders();
+        responseHeaders.put(HttpUtils.CONNECTION_HEADER, "close");
+        return true;
     }
 }

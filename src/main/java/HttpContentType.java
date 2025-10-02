@@ -1,6 +1,6 @@
 public enum HttpContentType {
-    TEXT("Content-Type: text/plain\r\n"),
-    OCTET("Content-Type: application/octet-stream\r\n");
+    TEXT("text/plain"),
+    OCTET("application/octet-stream");
 
     public final String text;
 
