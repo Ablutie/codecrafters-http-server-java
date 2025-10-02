@@ -1,15 +1,27 @@
 import java.util.Map;
 import java.util.Map.Entry;
-import lombok.Builder;
-import lombok.Data;
 
-@Data
-@Builder
 public class HttpResponse {
 
-    private HttpResponseCode responseCode;
+    private final HttpResponseCode responseCode;
     private Map<String, String> headers;
     private String content;
+
+    public HttpResponse(HttpResponseCode responseCode, Map<String, String> headers, String content) {
+
+        this.responseCode = responseCode;
+        this.headers = headers;
+        this.content = content;
+    }
+
+    public HttpResponse(HttpResponseCode responseCode) {
+        this(responseCode, Map.of(), null);
+    }
+
+    public Map<String, String> getHeaders() {
+
+        return headers;
+    }
 
     @Override
     public String toString() {

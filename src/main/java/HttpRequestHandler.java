@@ -45,9 +45,7 @@ public class HttpRequestHandler implements Runnable {
     private HttpResponse buildResponse(HttpRequest request) {
         String url = request.url();
         if (url.isBlank()) {
-            return HttpResponse.builder()
-                    .responseCode(HttpResponseCode.HTTP_OK_200)
-                    .build();
+            return new HttpResponse(HttpResponseCode.HTTP_OK_200);
         }
 
         String[] urlElements = url.split("/");
@@ -57,7 +55,7 @@ public class HttpRequestHandler implements Runnable {
             case "echo" -> echoResponse(request);
             case "user-agent" -> userAgentResponse(request);
             case "files" -> fileResponse(request);
-            default -> new HttpResponse(HttpResponseCode.HTTP_NOT_FOUND_404, Map.of(), null);
+            default -> new HttpResponse(HttpResponseCode.HTTP_NOT_FOUND_404);
         };
     }
 
@@ -73,7 +71,7 @@ public class HttpRequestHandler implements Runnable {
                 throw new IllegalArgumentException("Invalid verb");
             }
         } catch (IllegalArgumentException | IOException e) {
-            return new HttpResponse(HttpResponseCode.HTTP_NOT_FOUND_404, Map.of(), null);
+            return new HttpResponse(HttpResponseCode.HTTP_NOT_FOUND_404);
         }
     }
 
@@ -81,17 +79,15 @@ public class HttpRequestHandler implements Runnable {
         PrintWriter writer = new PrintWriter(filePath, StandardCharsets.UTF_8);
         writer.write(request.content());
         writer.close();
-        return new HttpResponse(HttpResponseCode.HTTP_CREATED_201, Map.of(), null);
+        return new HttpResponse(HttpResponseCode.HTTP_CREATED_201);
     }
 
     private HttpResponse getFile(String filePath) throws IOException {
         String fileContent = Files.readString(Path.of(filePath));
-        return HttpResponse.builder()
-                .responseCode(HttpResponseCode.HTTP_OK_200)
-                .headers(Map.of(HttpUtils.CONTENT_TYPE_HEADER, HttpContentType.OCTET.text,
-                        HttpUtils.CONTENT_LENGTH_HEADER, Integer.toString(fileContent.length())))
-                .content(fileContent)
-                .build();
+        return new HttpResponse(HttpResponseCode.HTTP_OK_200,
+                Map.of(HttpUtils.CONTENT_TYPE_HEADER, HttpContentType.OCTET.text,
+                        HttpUtils.CONTENT_LENGTH_HEADER, Integer.toString(fileContent.length())),
+                fileContent);
     }
 
     private HttpResponse echoResponse(HttpRequest request) {
@@ -107,11 +103,7 @@ public class HttpRequestHandler implements Runnable {
             headers.put(HttpUtils.CONTENT_LENGTH_HEADER, Integer.toString(content.length()));
         }
 
-        return HttpResponse.builder()
-                .responseCode(HttpResponseCode.HTTP_OK_200)
-                .headers(headers)
-                .content(content)
-                .build();
+        return new HttpResponse(HttpResponseCode.HTTP_OK_200, headers, content);
     }
 
     private HttpResponse userAgentResponse(HttpRequest request) {
@@ -123,11 +115,7 @@ public class HttpRequestHandler implements Runnable {
             headers.put(HttpUtils.CONTENT_LENGTH_HEADER, Integer.toString(content.length()));
         }
 
-        return HttpResponse.builder()
-                .responseCode(HttpResponseCode.HTTP_OK_200)
-                .headers(headers)
-                .content(content)
-                .build();
+        return new HttpResponse(HttpResponseCode.HTTP_OK_200, headers, content);
     }
 
     private String getFilePath(String url) {
