@@ -1,8 +1,7 @@
 import java.io.BufferedReader;
-import java.io.BufferedWriter;
 import java.io.IOException;
 import java.io.InputStreamReader;
-import java.io.OutputStreamWriter;
+import java.io.OutputStream;
 import java.io.PrintWriter;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
@@ -26,19 +25,16 @@ public class HttpRequestHandler implements Runnable {
     }
 
     public void run() {
-        try (BufferedReader reader = new BufferedReader(new InputStreamReader(clientSocket.getInputStream()));
-                BufferedWriter writer = new BufferedWriter(new OutputStreamWriter(clientSocket.getOutputStream()))) {
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(clientSocket.getInputStream()))) {
             String nextLine;
             while ((nextLine = reader.readLine()) != null) {
                 HttpRequest request = HttpUtils.parseRequest(nextLine, reader);
                 HttpResponse response = buildResponse(request);
 
-                addCompressionHeaderIfNeeded(request, response);
-                boolean shouldCloseConnection = shouldCloseConnection(request, response);
+                OutputStream out = clientSocket.getOutputStream();
+                out.write(response.getBytes());
 
-                writer.write(response.toString());
-                writer.flush();
-                if (shouldCloseConnection) {
+                if (response.shouldCloseConnection()) {
                     break;
                 }
             }
@@ -57,12 +53,17 @@ public class HttpRequestHandler implements Runnable {
         String[] urlElements = url.split("/");
         String command = urlElements[0];
 
-        return switch(command) {
+        HttpResponse response = switch(command) {
             case "echo" -> echoResponse(request);
             case "user-agent" -> userAgentResponse(request);
             case "files" -> fileResponse(request);
             default -> new HttpResponse(HttpResponseCode.HTTP_NOT_FOUND_404);
         };
+
+        addCompressionIfNeeded(request, response);
+        addCloseConnectionHeaderIfNeeded(request, response);
+
+        return response;
     }
 
     private HttpResponse fileResponse(HttpRequest request) {
@@ -132,17 +133,16 @@ public class HttpRequestHandler implements Runnable {
         return rootFolder + url.substring(firstSlashIndex + 1);
     }
 
-    private boolean shouldCloseConnection(HttpRequest request, HttpResponse response) {
+    private void addCloseConnectionHeaderIfNeeded(HttpRequest request, HttpResponse response) {
         String connectionHeader = request.headers().get(HttpUtils.CONNECTION_HEADER);
         if (connectionHeader == null || !connectionHeader.equals("close")) {
-            return false;
+            return;
         }
         Map<String, String> responseHeaders = response.getHeaders();
         responseHeaders.put(HttpUtils.CONNECTION_HEADER, "close");
-        return true;
     }
 
-    private void addCompressionHeaderIfNeeded(HttpRequest request, HttpResponse response) {
+    private void addCompressionIfNeeded(HttpRequest request, HttpResponse response) {
         if (!request.headers().containsKey(HttpUtils.ACCEPT_ENCODING_HEADER)) {
             return;
         }
@@ -154,9 +154,16 @@ public class HttpRequestHandler implements Runnable {
                 break;
             }
         }
-        if (supportedEncoding != null) {
-            Map<String, String> headers = response.getHeaders();
-            headers.put(HttpUtils.CONTENT_ENCODING_HEADER, supportedEncoding);
+        if (supportedEncoding == null) {
+            return;
         }
+
+        Map<String, String> headers = response.getHeaders();
+        headers.put(HttpUtils.CONTENT_ENCODING_HEADER, supportedEncoding);
+
+        int compressedContentLength = HttpUtils.gzip(response.getContent()).length;
+        headers.put(HttpUtils.CONTENT_LENGTH_HEADER, Integer.toString(compressedContentLength));
+
     }
+
 }

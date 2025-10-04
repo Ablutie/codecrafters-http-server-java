@@ -1,7 +1,10 @@
 import java.io.BufferedReader;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.zip.GZIPOutputStream;
 
 public class HttpUtils {
 
@@ -47,5 +50,21 @@ public class HttpUtils {
             nextLine = reader.readLine();
         }
         return headers;
+    }
+
+   public static byte[] gzip(String content) {
+        ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
+        ByteArrayInputStream inputStream = new ByteArrayInputStream(content.getBytes());
+        try (GZIPOutputStream out = new GZIPOutputStream(outputStream)) {
+            byte[] buffer = new byte[512];
+            int bytesRead;
+            while ((bytesRead = inputStream.read(buffer)) > -1) {
+                out.write(buffer, 0, bytesRead);
+            }
+            return outputStream.toByteArray();
+        } catch (IOException e) {
+            System.out.println("An error occurred while compressing content: " + e);
+            return new byte[0];
+        }
     }
 }

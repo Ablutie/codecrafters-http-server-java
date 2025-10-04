@@ -5,4 +5,6 @@ public record HttpRequest (
         String url,
         String protocol,
         Map<String, String> headers,
-        String content) { }
+        String content) {
+
+}
