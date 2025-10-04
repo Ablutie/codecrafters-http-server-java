@@ -97,11 +97,11 @@ public class HttpResponse {
 
         byte[] response = sb.toString().getBytes(StandardCharsets.UTF_8);
 
-        try (FileOutputStream out = new FileOutputStream("/Users/mihaidragomir/codeCrafters/tmp/compressGetBytes.gz")) {
-            out.write(compressedContent);
-        } catch (IOException e) {
-            System.out.println("Error writing gzip to file: " + e);
-        }
+//        try (FileOutputStream out = new FileOutputStream("/Users/mihaidragomir/codeCrafters/tmp/compressGetBytes.gz")) {
+//            out.write(compressedContent);
+//        } catch (IOException e) {
+//            System.out.println("Error writing gzip to file: " + e);
+//        }
 
         byte[] result = Arrays.copyOf(response, response.length + compressedContent.length);
         System.arraycopy(compressedContent, 0, result, response.length, compressedContent.length);
