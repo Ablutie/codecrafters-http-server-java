@@ -62,7 +62,7 @@ public class HttpResponse {
         StringBuilder sb = new StringBuilder(responseCode.responseCodeText)
                 .append(HttpUtils.HTTP_NEWLINE);
         if (headers.isEmpty()) {
-            sb.append(HttpUtils.HTTP_NEWLINE);
+//            sb.append(HttpUtils.HTTP_NEWLINE);
             return sb.toString().getBytes(StandardCharsets.UTF_8);
         }
 
