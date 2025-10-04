@@ -67,10 +67,12 @@ public class HttpResponse {
         }
 
         ByteArrayOutputStream os = new ByteArrayOutputStream();
-        try {
-            HttpUtils.gzip(new ByteArrayInputStream(content.getBytes()), os);
-        } catch (IOException e) {
-            System.out.println("Exception while compressing content: " + e);
+        if (content != null) {
+            try {
+                HttpUtils.gzip(new ByteArrayInputStream(content.getBytes()), os);
+            } catch (IOException e) {
+                System.out.println("Exception while compressing content: " + e);
+            }
         }
 
         byte[] compressedContent = os.toByteArray();
