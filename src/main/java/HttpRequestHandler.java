@@ -33,6 +33,7 @@ public class HttpRequestHandler implements Runnable {
 
                 OutputStream out = clientSocket.getOutputStream();
                 out.write(response.getBytes());
+//                response.writeBytesToOutput(out);
 
                 if (response.shouldCloseConnection()) {
                     break;
@@ -60,7 +61,7 @@ public class HttpRequestHandler implements Runnable {
             default -> new HttpResponse(HttpResponseCode.HTTP_NOT_FOUND_404);
         };
 
-        addCompressionIfNeeded(request, response);
+        addCompressionHeaderIfNeeded(request, response);
         addCloseConnectionHeaderIfNeeded(request, response);
 
         return response;
@@ -142,7 +143,7 @@ public class HttpRequestHandler implements Runnable {
         responseHeaders.put(HttpUtils.CONNECTION_HEADER, "close");
     }
 
-    private void addCompressionIfNeeded(HttpRequest request, HttpResponse response) {
+    private void addCompressionHeaderIfNeeded(HttpRequest request, HttpResponse response) {
         if (!request.headers().containsKey(HttpUtils.ACCEPT_ENCODING_HEADER)) {
             return;
         }
@@ -160,10 +161,6 @@ public class HttpRequestHandler implements Runnable {
 
         Map<String, String> headers = response.getHeaders();
         headers.put(HttpUtils.CONTENT_ENCODING_HEADER, supportedEncoding);
-
-        int compressedContentLength = HttpUtils.gzip(response.getContent()).length;
-        headers.put(HttpUtils.CONTENT_LENGTH_HEADER, Integer.toString(compressedContentLength));
-
     }
 
 }
