@@ -33,7 +33,6 @@ public class HttpRequestHandler implements Runnable {
 
                 OutputStream out = clientSocket.getOutputStream();
                 out.write(response.getBytes());
-                out.flush();
 
                 if (response.shouldCloseConnection()) {
                     break;
@@ -49,7 +48,7 @@ public class HttpRequestHandler implements Runnable {
         String url = request.url();
         if (url.isBlank()) {
             HttpResponse rootResponse = new HttpResponse(HttpResponseCode.HTTP_OK_200);
-            addCompressionHeaderIfNeeded(request, rootResponse);
+            addCloseConnectionHeaderIfNeeded(request, rootResponse);
             return rootResponse;
         }
 
